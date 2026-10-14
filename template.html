@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пульс скважины — предиктивная диагностика УЭЦН | ООО «ЭффиТех»</title>
+<meta name="description" content="ИИ-система прогнозирования отказов УЭЦН: предупреждает об аварии в среднем за месяц, ловит 86% отказов, объясняет каждую тревогу. Разработка ООО «ЭффиТех».">
+<script>document.documentElement.className += ' js';</script>
+<style>
+  :root {
+    --blue: #2f6fed; --blue-dk: #1d4fc4; --navy: #0f1520; --navy2: #141d2e;
+    --ink: #1c2430; --muted: #64748b; --bg: #f4f6fa;
+    --red: #d64545; --amber: #c98a1f; --green: #2e9e6b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    color: var(--ink); background: var(--bg); line-height: 1.55; overflow-x: hidden;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* --- анимации появления при скролле ---
+     Прячем блоки только когда JS точно работает (класс .js ставится инлайн в <head>):
+     без JS и в поисковых роботах страница остаётся полностью читаемой. */
+  .js .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.3,1); }
+  .js .reveal.on { opacity: 1; transform: none; }
+  .reveal.d1 { transition-delay: .09s } .reveal.d2 { transition-delay: .18s } .reveal.d3 { transition-delay: .27s }
+  @media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none } }
+
+  /* --- шапка / герой --- */
+  header {
+    background: linear-gradient(160deg, var(--navy) 0%, var(--navy2) 55%, #1a2f56 100%);
+    color: #fff; padding: 26px 0 96px; position: relative; overflow: hidden;
+  }
+  header::after {
+    content: ""; position: absolute; inset: auto -10% -60% 40%; height: 420px;
+    background: radial-gradient(closest-side, rgba(47,111,237,.35), transparent);
+    filter: blur(10px); pointer-events: none;
+  }
+  .nav { display: flex; align-items: center; gap: 12px; position: relative; z-index: 2; flex-wrap: wrap; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 10px; display: inline-flex;
+    align-items: center; justify-content: center; font-size: 19px;
+    background: linear-gradient(135deg, #1668dc 0%, #13c2c2 100%);
+  }
+  .brand b { font-size: 16px; display: block; letter-spacing: -.2px; }
+  .brand span { font-size: 12px; color: rgba(255,255,255,.55); }
+  .nav-right { margin-left: auto; font-size: 13.5px; color: rgba(255,255,255,.6); }
+  .nav-right b { color: #fff; font-weight: 600; }
+  .hero { display: flex; gap: 48px; align-items: center; margin-top: 62px; flex-wrap: wrap; position: relative; z-index: 2; }
+  .hero-text { flex: 1 1 400px; }
+  h1 { font-size: 43px; line-height: 1.14; letter-spacing: -.7px; }
+  h1 em { font-style: normal; color: #7fa8ff; }
+  .sub { margin-top: 18px; font-size: 17.5px; color: rgba(255,255,255,.76); max-width: 46ch; }
+  .cta-row { margin-top: 28px; display: flex; gap: 13px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 13px 26px; border-radius: 10px; font-weight: 600;
+         text-decoration: none; font-size: 15px; transition: transform .15s ease, box-shadow .2s ease, background .2s; }
+  .btn-primary { background: var(--blue); color: #fff; box-shadow: 0 8px 24px rgba(47,111,237,.35); }
+  .btn-primary:hover { transform: translateY(-2px); background: var(--blue-dk); }
+  .btn-ghost { border: 1px solid rgba(255,255,255,.32); color: #fff; }
+  .btn-ghost:hover { background: rgba(255,255,255,.08); }
+
+  /* --- анимированная кардиограмма риска --- */
+  .pulse-card {
+    flex: 1 1 430px; min-width: 320px; background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 20px 22px;
+    backdrop-filter: blur(6px);
+  }
+  .pulse-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px;
+                color: rgba(255,255,255,.6); }
+  .pulse-head b { color: #fff; font-size: 15px; }
+  .pulse-svg { width: 100%; height: 168px; margin-top: 10px; display: block; }
+  .pulse-line { fill: none; stroke: #7fa8ff; stroke-width: 2.2; stroke-linecap: round; }
+  .js .pulse-line { stroke-dasharray: 2600; stroke-dashoffset: 2600; }
+  .pulse-line.run { animation: draw 3.2s ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0 } }
+  .pulse-fill { fill: url(#pg); opacity: .55; }
+  .js .pulse-fill { opacity: 0; }
+  .pulse-fill.run { animation: fadein 1.2s 1.9s ease forwards; }
+  @keyframes fadein { to { opacity: .55 } }
+  .js .alert-flag { opacity: 0; }
+  .alert-flag.run { animation: pop .5s 2.6s cubic-bezier(.2,1.6,.4,1) forwards; }
+  @keyframes pop { from { opacity: 0; transform: scale(.6) } to { opacity: 1; transform: scale(1) } }
+  .pulse-foot { display: flex; gap: 18px; margin-top: 8px; font-size: 12.5px; color: rgba(255,255,255,.55); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+  /* --- полоса цифр --- */
+  .stats { background: #fff; border-radius: 16px; box-shadow: 0 12px 38px rgba(15,23,42,.09);
+           display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+           margin-top: -56px; position: relative; z-index: 3; overflow: hidden; }
+  .stat { padding: 26px 24px; border-left: 1px solid #eef1f6; }
+  .stat:first-child { border-left: none }
+  .stat b { font-size: 32px; color: var(--blue); display: block; letter-spacing: -.6px; }
+  .stat.red b { color: var(--red) }
+  .stat span { font-size: 13.5px; color: var(--muted) }
+
+  section { padding: 74px 0 0 }
+  .kicker { color: var(--blue); font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: .09em }
+  h2 { font-size: 30px; margin-top: 8px; letter-spacing: -.4px }
+  .lead { color: var(--muted); margin-top: 12px; max-width: 68ch; font-size: 16.5px }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(258px, 1fr)); gap: 18px; margin-top: 30px }
+  .card { background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 6px 22px rgba(15,23,42,.06);
+          transition: transform .2s ease, box-shadow .2s ease }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 14px 32px rgba(15,23,42,.11) }
+  .card .num { width: 34px; height: 34px; border-radius: 9px; background: #e8efff; color: var(--blue);
+               display: inline-flex; align-items: center; justify-content: center; font-weight: 700 }
+  .card h3 { margin-top: 14px; font-size: 17.5px }
+  .card p { margin-top: 8px; color: var(--muted); font-size: 14.5px }
+
+  /* --- интерактивный демо-блок --- */
+  .demo { background: #fff; border-radius: 18px; padding: 30px; margin-top: 28px;
+          box-shadow: 0 10px 34px rgba(15,23,42,.08) }
+  .demo-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 34px; align-items: center }
+  @media (max-width: 860px) { .demo-grid { grid-template-columns: 1fr } }
+  .slider-row { margin-top: 18px }
+  .slider-row label { font-size: 14px; color: var(--muted); display: flex; justify-content: space-between }
+  .slider-row label b { color: var(--ink); font-size: 15px }
+  input[type=range] { width: 100%; margin-top: 10px; accent-color: var(--blue); height: 24px }
+  .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 20px }
+  .metric { background: var(--bg); border-radius: 12px; padding: 15px 16px }
+  .metric b { font-size: 27px; display: block; letter-spacing: -.5px; transition: color .2s }
+  .metric span { font-size: 12.5px; color: var(--muted) }
+  .verdict { margin-top: 18px; font-size: 14.5px; color: var(--muted); min-height: 44px }
+  .verdict b { color: var(--ink) }
+  .bar-chart { display: flex; flex-direction: column; gap: 11px }
+  .bar-row { font-size: 13px }
+  .bar-row .bl { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 4px }
+  .bar-row .bl b { color: var(--ink) }
+  .bar-track { height: 13px; background: #eef1f6; border-radius: 7px; overflow: hidden }
+  .bar-fill { height: 100%; border-radius: 7px; transition: width .35s cubic-bezier(.2,.7,.3,1) }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 16px; font-style: italic }
+
+  /* --- фичи со скриншотами --- */
+  .feature { display: flex; gap: 44px; align-items: center; margin-top: 42px; flex-wrap: wrap }
+  .feature.rev { flex-direction: row-reverse }
+  .feature > div { flex: 1 1 330px }
+  .feature img { flex: 1.2 1 420px; min-width: 300px; width: 100%; border-radius: 12px;
+                 box-shadow: 0 14px 40px rgba(15,23,42,.15); transition: transform .3s ease }
+  .feature img:hover { transform: scale(1.02) }
+  .feature h3 { font-size: 21px }
+  .feature p { color: var(--muted); margin-top: 10px; font-size: 15.5px }
+  .feature ul { margin: 12px 0 0 18px; color: var(--muted); font-size: 15px }
+  .feature li { margin-top: 6px }
+  .tag { display: inline-block; background: #e8efff; color: var(--blue); border-radius: 6px;
+         font-size: 12.5px; font-weight: 600; padding: 3px 10px; margin-bottom: 10px }
+  .tag.red { background: #fdeaea; color: var(--red) } .tag.green { background: #e6f6ee; color: var(--green) }
+
+  .honest { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 26px }
+  @media (max-width: 760px) { .honest { grid-template-columns: 1fr } }
+  .honest div { background: #fff; border-radius: 14px; padding: 22px 24px; box-shadow: 0 6px 22px rgba(15,23,42,.06) }
+  .honest h4 { font-size: 16px; margin-bottom: 10px }
+  .honest ul { margin-left: 18px; color: var(--muted); font-size: 14.5px }
+  .honest li { margin-top: 7px }
+
+  footer { margin-top: 92px; background: var(--navy); color: rgba(255,255,255,.62); padding: 46px 0; font-size: 14px }
+  footer .wrap { display: flex; justify-content: space-between; gap: 22px; flex-wrap: wrap }
+  footer b { color: #fff }
+  @media (max-width: 640px) { h1 { font-size: 31px } .stat { border-left: none; border-top: 1px solid #eef1f6 } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="nav">
+      <span class="logo">⚡</span>
+      <div class="brand"><b>Пульс скважины</b><span>предиктивная диагностика УЭЦН</span></div>
+      <div class="nav-right">Разработка <b>ООО «ЭффиТех»</b></div>
+    </div>
+
+    <div class="hero">
+      <div class="hero-text reveal">
+        <h1>Слышим «аритмию» насоса <em>за месяц</em> до отказа</h1>
+        <p class="sub">Искусственный интеллект круглосуточно анализирует телеметрию погружных
+        насосов и предупреждает об аварии заранее — как кардиомонитор, только для
+        нефтедобывающего оборудования.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#demo">Попробовать вживую</a>
+          <a class="btn btn-ghost" href="#how">Как это работает</a>
+        </div>
+      </div>
+
+      <div class="pulse-card reveal d1">
+        <div class="pulse-head">
+          <div><b>Скважина №161</b><br>реальная история перед отказом</div>
+          <div style="text-align:right">соль в насосе<br>30.10.2025</div>
+        </div>
+        <svg class="pulse-svg" id="pulse" viewBox="0 0 600 168" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#7fa8ff" stop-opacity=".55"/>
+              <stop offset="100%" stop-color="#7fa8ff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <line x1="0" y1="58" x2="600" y2="58" stroke="rgba(214,69,69,.5)" stroke-dasharray="5 5"/>
+          <text x="6" y="50" fill="rgba(255,255,255,.5)" font-size="11">порог тревоги</text>
+          <path id="pulseFill" class="pulse-fill"/>
+          <path id="pulseLine" class="pulse-line"/>
+          <g class="alert-flag" id="alertFlag">
+            <circle r="6" fill="#d64545"/>
+            <circle r="12" fill="none" stroke="#d64545" stroke-width="2" opacity=".5"/>
+          </g>
+        </svg>
+        <div class="pulse-foot">
+          <span><i class="dot" style="background:#7fa8ff"></i>риск отказа по окнам 48 ч</span>
+          <span><i class="dot" style="background:#d64545"></i>система подняла тревогу</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stats reveal">
+    <div class="stat"><b data-count="86" data-suffix="%">86%</b><span>отказов система ловит заранее</span></div>
+    <div class="stat"><b>29 суток</b><span>медианный запас времени до аварии</span></div>
+    <div class="stat red"><b data-count="80" data-suffix="%">80%</b><span>точность тревог на выборке проекта</span></div>
+    <div class="stat"><b data-count="981">981</b><span>реальных скважин в оценке</span></div>
+  </div>
+
+  <section id="how">
+    <div class="kicker reveal">Как это работает</div>
+    <h2 class="reveal">Три шага от телеметрии до предупреждения</h2>
+    <p class="lead reveal">Внеплановый подъём УЭЦН обходится в миллионы рублей и дни простоя.
+    «Пульс скважины» превращает поток телеметрии в короткий список скважин,
+    которые требуют внимания технолога уже сегодня.</p>
+    <div class="cards">
+      <div class="card reveal"><span class="num">1</span>
+        <h3>Слушаем телеметрию</h3>
+        <p>До 50 каналов с каждой скважины: давления, токи, температуры, вибрации,
+        частота. Система сама чистит сбои датчиков и «застывшие» данные.</p></div>
+      <div class="card reveal d1"><span class="num">2</span>
+        <h3>Распознаём предотказные сигнатуры</h3>
+        <p>Модель, обученная на 404 реальных отказах, сравнивает поведение скважины
+        с её собственным нормальным режимом и с соседями по кусту.</p></div>
+      <div class="card reveal d2"><span class="num">3</span>
+        <h3>Предупреждаем и объясняем</h3>
+        <p>Тревога приходит за 1–2 недели до аварии — с расшифровкой, какие параметры
+        сигнализируют о проблеме и куда они движутся.</p></div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="kicker reveal">Попробуйте сами</div>
+    <h2 class="reveal">Подвиньте порог — посмотрите, как меняется баланс</h2>
+    <p class="lead reveal">Ниже — настоящие результаты нашей модели на 981 скважине
+    (404 из них действительно отказали). Порог тревоги — это выбор между «поймать всё»
+    и «не беспокоить зря». Подвигайте ползунок и посмотрите, как система ведёт себя
+    в каждой точке.</p>
+
+    <div class="demo reveal">
+      <div class="demo-grid">
+        <div>
+          <div class="slider-row">
+            <label>Чувствительность системы <b id="thrLabel">умеренная</b></label>
+            <input type="range" id="thr" min="1" max="40" value="8">
+          </div>
+          <div class="metrics">
+            <div class="metric">
+              <b id="mRecall" style="color:var(--blue)">86%</b>
+              <span>отказов поймано (из 404)</span>
+            </div>
+            <div class="metric">
+              <b id="mPrec" style="color:var(--green)">71%</b>
+              <span>тревог подтвердилось</span>
+            </div>
+            <div class="metric">
+              <b id="mAlerts" style="color:var(--ink)">493</b>
+              <span>скважин в списке тревог</span>
+            </div>
+            <div class="metric">
+              <b id="mMissed" style="color:var(--red)">56</b>
+              <span>отказов пропущено</span>
+            </div>
+          </div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+
+        <div class="bar-chart">
+          <div class="bar-row">
+            <div class="bl"><span>Поймано отказов</span><b id="bTP">348</b></div>
+            <div class="bar-track"><div class="bar-fill" id="fTP" style="background:var(--green);width:86%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bl"><span>Ложные тревоги</span><b id="bFP">145</b></div>
+            <div class="bar-track"><div class="bar-fill" id="fFP" style="background:var(--amber);width:26%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bl"><span>Пропущено отказов</span><b id="bFN">56</b></div>
+            <div class="bar-track"><div class="bar-fill" id="fFN" style="background:var(--red);width:14%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bl"><span>Проверок на один предотвращённый отказ</span><b id="bCost">1.4</b></div>
+            <div class="bar-track"><div class="bar-fill" id="fCost" style="background:var(--blue);width:28%"></div></div>
+          </div>
+          <p class="hint">Данные не демонстрационные: это out-of-fold прогноз на скважинах
+          месторождений, которых модель не видела при обучении. Выборка проекта собрана
+          сбалансированной (41% отказавших скважин); в действующем фонде отказы происходят
+          реже, и точность будет ниже — подробнее в разделе ниже.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="product">
+    <div class="kicker reveal">Продукт</div>
+    <h2 class="reveal">Весь фонд скважин — на одном экране</h2>
+
+    <div class="feature">
+      <img class="reveal" src="__DASHBOARD__" alt="Дашборд: риск по фонду, отказы по типам, топ-10 скважин">
+      <div class="reveal d1">
+        <span class="tag">Мониторинг</span>
+        <h3>Дашборд рисков по фонду</h3>
+        <p>Распределение риска по всем скважинам, история отказов, топ-10 самых тревожных —
+        и пересчёт одним нажатием. Автоматический прогон каждую ночь.</p>
+      </div>
+    </div>
+
+    <div class="feature rev">
+      <img class="reveal" src="__MLRISK__" alt="Таблица рисков с двухуровневыми тревогами">
+      <div class="reveal d1">
+        <span class="tag red">Тревоги</span>
+        <h3>Два яруса тревог — ничего лишнего</h3>
+        <p>«Тревога» — короткий список с точностью ~80%, куда смотреть в первую очередь.
+        «Наблюдение» — расширенный контур, который ловит 86% отказов.</p>
+        <ul>
+          <li>статусы «в работе» / «ложная» — обратная связь технолога сохраняется;</li>
+          <li>переход в карточку скважины в один клик;</li>
+          <li>честные калиброванные вероятности, а не абстрактные баллы.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="feature">
+      <img class="reveal" src="__WELLCARD__" alt="Карточка скважины с объяснением риска">
+      <div class="reveal d1">
+        <span class="tag green">Объяснимость</span>
+        <h3>Каждая тревога — с обоснованием</h3>
+        <p>Система показывает вклад каждого параметра в прогноз: растущая температура,
+        падение дебита, срабатывания защит. Технолог видит не «чёрный ящик»,
+        а аргументы, которые можно проверить на скважине.</p>
+      </div>
+    </div>
+
+    <div class="feature rev">
+      <img class="reveal" src="__UPLOAD__" alt="Проверка файла телеметрии">
+      <div class="reveal d1">
+        <span class="tag">Проверка файла</span>
+        <h3>Диагноз по одному файлу</h3>
+        <p>Загрузите выгрузку телеметрии (CSV или Excel, от 2 месяцев данных) — и через
+        несколько секунд получите вердикт: тревога, наблюдение или норма, с графиком
+        риска по всей истории и объяснением.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="kicker reveal">Честно о качестве</div>
+    <h2 class="reveal">Что система умеет, а что — пока нет</h2>
+    <p class="lead reveal">Мы измеряем качество на скважинах месторождений, которых модель
+    не видела при обучении, — это самая строгая из возможных проверок. Вот что она показывает.</p>
+    <div class="honest">
+      <div class="reveal">
+        <h4>Сильные стороны</h4>
+        <ul>
+          <li>ловит 86% отказов за 1–2 недели до аварии;</li>
+          <li>уверенно распознаёт слом вала, засорение и отложения солей, утечки НКТ;</li>
+          <li>вероятности откалиброваны: «риск 40%» означает именно 40%;</li>
+          <li>каждая тревога сопровождается разбором вкладов параметров.</li>
+        </ul>
+      </div>
+      <div class="reveal d1">
+        <h4>Ограничения</h4>
+        <ul>
+          <li>точность измерена на сбалансированной выборке (41% отказавших скважин);
+          в действующем фонде, где за квартал отказывает около 13%, ожидаемая точность
+          составляет 34–52% в зависимости от яруса тревог;</li>
+          <li>около 30% тревог не подтверждаются на выборке проекта — цена высокой полноты;</li>
+          <li>редкие типы отказов (единицы случаев в базе) распознаются хуже;</li>
+          <li>нужна история телеметрии не менее двух месяцев;</li>
+          <li>точность вырастет с подключением цехового справочника и расширением фонда.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div><b>Пульс скважины</b> · предиктивная диагностика УЭЦН<br>
+      <span style="font-size:13px">Разработка <b>ООО «ЭффиТех»</b></span></div>
+    <div style="text-align:right">Грантовый проект · 2026<br>
+      <span style="font-size:13px">Данные и метрики — на фонде из 981 скважины</span></div>
+  </div>
+</footer>
+
+<script>
+const WELLS = __WELLS_JSON__;   // [{n: сработавших окон, t: всего окон, y: был ли отказ}]
+const CURVE = __CURVE_JSON__;   // риск по окнам реальной отказной скважины
+
+/* --- 1. Появление блоков при скролле --- */
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } });
+}, { threshold: .12 });
+document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+// страховка: что бы ни случилось с observer, через 1.2 с контент виден
+setTimeout(() => document.querySelectorAll('.reveal:not(.on)').forEach((el) => el.classList.add('on')), 1200);
+
+/* --- 2. Счётчики в полосе цифр --- */
+function animateCount(el) {
+  const target = +el.dataset.count, suffix = el.dataset.suffix || '';
+  const dur = 1100, t0 = performance.now();
+  el.textContent = '0' + suffix;   // финальное значение стоит в разметке — обнуляем только перед стартом
+  (function step(now) {
+    const k = Math.min(1, (now - t0) / dur);
+    const eased = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(target * eased).toLocaleString('ru-RU') + suffix;
+    if (k < 1) requestAnimationFrame(step);
+  })(t0);
+}
+const ioCount = new IntersectionObserver((entries) => {
+  entries.forEach((e) => { if (e.isIntersecting) { animateCount(e.target); ioCount.unobserve(e.target); } });
+}, { threshold: .5 });
+document.querySelectorAll('[data-count]').forEach((el) => ioCount.observe(el));
+
+/* --- 3. Кардиограмма риска: рисуем реальную кривую и запускаем анимацию --- */
+(function drawPulse() {
+  const W = 600, H = 168, pad = 8;
+  const n = CURVE.length;
+  const x = (i) => pad + (W - 2 * pad) * i / (n - 1);
+  const y = (v) => H - pad - (H - 2 * pad - 14) * Math.min(v, 1);
+  const pts = CURVE.map((v, i) => [x(i), y(v)]);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  document.getElementById('pulseLine').setAttribute('d', d);
+  document.getElementById('pulseFill').setAttribute('d',
+    d + ` L ${pts[n - 1][0].toFixed(1)} ${H} L ${pts[0][0].toFixed(1)} ${H} Z`);
+  // отметка там, где риск впервые уверенно пробил порог
+  const idx = CURVE.findIndex((v) => v > 0.7);
+  const flag = document.getElementById('alertFlag');
+  if (idx >= 0) flag.setAttribute('transform', `translate(${x(idx).toFixed(1)} ${y(CURVE[idx]).toFixed(1)})`);
+  const start = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      ['pulseLine', 'pulseFill', 'alertFlag'].forEach((id) => document.getElementById(id).classList.add('run'));
+      start.disconnect();
+    });
+  }, { threshold: .3 });
+  start.observe(document.getElementById('pulse'));
+})();
+
+/* --- 4. Интерактив: ползунок порога на реальных 981 скважине --- */
+(function demo() {
+  const N_FAIL = WELLS.filter((w) => w.y === 1).length;
+  const thr = document.getElementById('thr');
+  const els = {
+    recall: document.getElementById('mRecall'), prec: document.getElementById('mPrec'),
+    alerts: document.getElementById('mAlerts'), missed: document.getElementById('mMissed'),
+    tp: document.getElementById('bTP'), fp: document.getElementById('bFP'),
+    fn: document.getElementById('bFN'), cost: document.getElementById('bCost'),
+    fTP: document.getElementById('fTP'), fFP: document.getElementById('fFP'),
+    fFN: document.getElementById('fFN'), fCost: document.getElementById('fCost'),
+    label: document.getElementById('thrLabel'), verdict: document.getElementById('verdict'),
+  };
+  function update() {
+    const k = +thr.value;             // порог: сколько окон должно сработать
+    let tp = 0, fp = 0, fn = 0;
+    for (const w of WELLS) {
+      const flag = w.n >= k;
+      if (w.y === 1 && flag) tp++;
+      else if (w.y === 0 && flag) fp++;
+      else if (w.y === 1) fn++;
+    }
+    const recall = tp / Math.max(tp + fn, 1), prec = tp / Math.max(tp + fp, 1);
+    const cost = (tp + fp) / Math.max(tp, 1);
+    els.recall.textContent = Math.round(recall * 100) + '%';
+    els.prec.textContent = Math.round(prec * 100) + '%';
+    els.alerts.textContent = (tp + fp).toLocaleString('ru-RU');
+    els.missed.textContent = fn;
+    els.tp.textContent = tp; els.fp.textContent = fp; els.fn.textContent = fn;
+    els.cost.textContent = cost.toFixed(1);
+    els.fTP.style.width = (recall * 100) + '%';
+    els.fFP.style.width = Math.min(100, fp / 577 * 100) + '%';
+    els.fFN.style.width = ((1 - recall) * 100) + '%';
+    els.fCost.style.width = Math.min(100, (cost - 1) / 3 * 100) + '%';
+
+    let name, text;
+    if (recall >= 0.89) {
+      name = 'максимальная';
+      text = '<b>Ловим почти всё</b> — но список тревог раздувается, и технолог тонет в проверках. Годится для пилота на небольшом фонде.';
+    } else if (recall >= 0.84) {
+      name = 'умеренная';
+      text = '<b>Рабочая точка системы.</b> Ловим 6 отказов из 7 ценой примерно полутора проверок на каждый предотвращённый подъём насоса — оптимальный баланс для промысла.';
+    } else if (prec >= 0.8) {
+      name = 'строгая';
+      text = '<b>Ярус «тревога».</b> Почти каждая тревога настоящая — этот список идёт технологу в работу в первую очередь, но часть отказов остаётся в «наблюдении».';
+    } else {
+      name = 'повышенная';
+      text = 'Промежуточный режим: тревог меньше, но и пропусков больше.';
+    }
+    els.label.textContent = name;
+    els.verdict.innerHTML = text;
+  }
+  thr.addEventListener('input', update);
+  update();
+})();
+</script>
+</body>
+</html>

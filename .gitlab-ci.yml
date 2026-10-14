@@ -1,0 +1,7 @@
+image: python:3.13
+stages: [build]
+build:
+  stage: build
+  script: ["python build.py"]
+  artifacts:
+    paths: [dist/]
