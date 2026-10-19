@@ -1,23 +1,40 @@
-"""Независимая сборка лендинга из шаблона и подготовленных демоданных."""
+"""Независимая сборка самодостаточного лендинга «Пульс скважины»."""
 from __future__ import annotations
+
 import base64
+import html
 import json
 import logging
+import re
 from pathlib import Path
+
 ROOT = Path(__file__).resolve().parent
 
+
+def render() -> str:
+    """Встроить знак, прототип и форму связи без внешних зависимостей."""
+    template = (ROOT / "template.html").read_text(encoding="utf-8")
+    logo = base64.b64encode((ROOT / "assets/pulse-symbol.svg").read_bytes()).decode("ascii")
+    demo = (ROOT / "assets/app-demo.html").read_text(encoding="utf-8")
+    signal = (ROOT / "assets/contact-signal.svg").read_text(encoding="utf-8")
+    contact = json.loads((ROOT / "contact-config.json").read_text(encoding="utf-8"))
+    email = str(contact.get("email", "")).strip()
+    if email and not re.fullmatch(r"[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+", email):
+        raise ValueError("В contact-config.json нужен корректный адрес email")
+    config = json.dumps({"email": email}, ensure_ascii=False).replace("<", "\\u003c")
+    return (template.replace("__PULSE_LOGO__", "data:image/svg+xml;base64," + logo)
+            .replace("__APP_DEMO__", html.escape(demo, quote=True))
+            .replace("__CONTACT_SIGNAL__", signal)
+            .replace("__CONTACT_CONFIG__", config))
+
+
 def main() -> None:
-    demo = json.loads((ROOT / "assets/demo.json").read_text(encoding="utf-8"))
-    html = (ROOT / "template.html").read_text(encoding="utf-8")
-    for token, filename in {"__DASHBOARD__": "dashboard", "__MLRISK__": "ml_risk", "__UPLOAD__": "upload_check", "__WELLCARD__": "well_card"}.items():
-        data = base64.b64encode((ROOT / "assets" / (filename + ".png")).read_bytes()).decode()
-        html = html.replace(token, "data:image/png;base64," + data)
-    html = html.replace("__WELLS_JSON__", json.dumps(demo["wells"], separators=(",", ":")))
-    html = html.replace("__CURVE_JSON__", json.dumps(demo["curve"], separators=(",", ":")))
+    """Собрать статическую страницу в dist/index.html."""
     out = ROOT / "dist/index.html"
     out.parent.mkdir(exist_ok=True)
-    out.write_text(html, encoding="utf-8")
+    out.write_text(render(), encoding="utf-8")
     logging.info("Лендинг собран: %s", out)
+
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
