@@ -86,6 +86,6 @@ SVG скважины не изменён. Упоминание Figma из пол
 
 ## Состояние документации — 19.10.2026
 
-[Датированный аудит](../pulse-backend/docs/documentation-audit-2026-10-19.md) сохраняет исходные находки; [журнал очереди A](../pulse-backend/docs/documentation-queue-a-execution-2026-10-19.md) — изменения, приёмку и результаты проверок. [Матрица проверок](../pulse-backend/docs/verification-matrix.md) различает обязательный gate, настроенный CI, локальный PASS и допустимый SKIP. [Автономный handbook](../pulse-backend/docs/project-handbook/README.md) содержит снимок межмодульных документов и политику обновления источников.
+Исходные находки и журнал очереди A сохранены в локальном workspace: `../tasks/pulse-backend/docs/documentation-audit-2026-10-19.md` и `../tasks/pulse-backend/docs/documentation-queue-a-execution-2026-10-19.md`. [Матрица проверок](../pulse-backend/docs/verification-matrix.md) различает обязательный gate, настроенный CI, локальный PASS и допустимый SKIP. [Автономный handbook](../pulse-backend/docs/project-handbook/README.md) содержит снимок межмодульных документов и политику обновления источников.
 
 Межмодульные ссылки рассчитаны на соседние checkout split workspace и не добавляют runtime-зависимость модуля. В standalone checkout используйте локальные README/AGENTS; межмодульный комплект доступен после получения pulse-backend. Очередь A документационная; продуктовая очередь B и промышленная приёмка модели ею не выполнены.
